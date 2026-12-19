@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f2e8da">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="format-detection" content="telephone=no">
-  <meta name="description" content="十六款立体捏捏，轻点、长按，滑动就能转一转。">
+  <meta name="description" content="三十款立体捏捏，收集图鉴并设计专属DIY捏捏。">
   <title>我的电子捏捏</title>
   <style>
     :root {
@@ -163,12 +163,27 @@
     }
     .collection-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:11px }
     .collection-head p { min-width:0; flex:1; margin:0; font-size:.9rem; font-weight:700; color:#655c6b }
+    #shelfView .collection-head { flex-wrap:wrap }
+    #shelfView .collection-head p { flex-basis:100% }
+    #diyUnlockHint { margin:-5px 0 11px; color:#817887; font-size:.8rem; font-weight:650 }
     .collection-head button {
       min-height:38px; padding:0 14px; border-radius:20px; background:#efe9f5;
       font-size:.9rem; font-weight:750; white-space:nowrap;
     }
     .collection-head button[aria-pressed="true"] { color:#fff; background:#685188 }
-    #collection { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(7px,2vw,12px) }
+    .collection-head button:disabled { opacity:.62; cursor:not-allowed }
+    #collection,#shelf { grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(7px,2vw,12px) }
+    #collection,#shelf { display:grid }
+    #diyView { display:grid; gap:11px }
+    .diy-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:10px; gap:7px }
+    .diy-choices button {
+      min-height:46px; padding:8px 10px; border-radius:15px; background:#fffdfb;
+      box-shadow:inset 0 0 0 1px #e6e1e5; font-size:.9rem; font-weight:650;
+    }
+    .diy-choices button[aria-pressed="true"] {
+      color:#543b72; background:#f3eef9; box-shadow:inset 0 0 0 1.8px #8062a3;
+    }
+    #diyApply { width:100%; min-height:48px; border-radius:24px; color:white; background:#685188; font-weight:800 }
     .toy {
       flex-direction:column; gap:3px; position:relative; padding:6px 2px 10px;
       flex-shrink:0; background:#fffdfb; box-shadow:inset 0 0 0 1px #dfdcdf;
@@ -241,7 +256,7 @@
     }
     @media (min-width:660px), (orientation:landscape) and (max-height:540px) {
       #overlay { padding:18px }
-      #overlay[data-view="shelf"] #panel,#overlay[data-view="collection"] #panel { width:min(100%,660px) }
+      #overlay[data-view="shelf"] #panel,#overlay[data-view="collection"] #panel,#overlay[data-view="diy"] #panel { width:min(100%,660px) }
       #shelf,#collection { grid-template-columns:repeat(4,minmax(0,1fr)) }
       .toy img { height:clamp(50px,15vh,112px) }
     }
@@ -249,6 +264,7 @@
       .brand small { letter-spacing:.1em }
       .actions { gap:3px }
       #overlay { --pad:11px }
+      .collection-head button { padding:0 10px; font-size:.82rem }
       .toy { font-size:.875rem }
       :lang(en) .toy span:last-child { line-height:1.05; min-height:2.1em; display:flex; align-items:center }
       .choices button { font-size:.875rem }
@@ -350,7 +366,9 @@
         <div class="collection-head">
           <p id="collectionSummary" aria-live="polite"></p>
           <button type="button" id="openCollection" aria-pressed="false"></button>
+          <button type="button" id="openDiy" aria-pressed="false"></button>
         </div>
+        <p id="diyUnlockHint"></p>
         <div id="shelf"></div>
       </div>
       <div class="view" id="collectionView" hidden>
@@ -359,6 +377,39 @@
           <button type="button" id="backToShelf"></button>
         </div>
         <div id="collection"></div>
+      </div>
+      <div class="view" id="diyView" hidden>
+        <div class="collection-head">
+          <p id="diyProgress" aria-live="polite"></p>
+          <button type="button" id="diyBack"></button>
+        </div>
+        <div class="setting">
+          <h3 id="diyShapeTitle"></h3>
+          <div class="diy-choices" id="diyShapeChoices" role="group" aria-labelledby="diyShapeTitle">
+            <button type="button" data-diy-shape="mochi"></button>
+            <button type="button" data-diy-shape="pillow"></button>
+            <button type="button" data-diy-shape="star"></button>
+          </div>
+        </div>
+        <div class="setting">
+          <h3 id="diyShellTitle"></h3>
+          <div class="diy-choices" id="diyShellChoices" role="group" aria-labelledby="diyShellTitle">
+            <button type="button" data-diy-shell="silicone"></button>
+            <button type="button" data-diy-shell="jelly"></button>
+            <button type="button" data-diy-shell="velvet"></button>
+            <button type="button" data-diy-shell="chocolate"></button>
+          </div>
+        </div>
+        <div class="setting">
+          <h3 id="diyFillingTitle"></h3>
+          <div class="diy-choices" id="diyFillingChoices" role="group" aria-labelledby="diyFillingTitle">
+            <button type="button" data-diy-filling="mint"></button>
+            <button type="button" data-diy-filling="berry"></button>
+            <button type="button" data-diy-filling="vanilla"></button>
+            <button type="button" data-diy-filling="lemon"></button>
+          </div>
+        </div>
+        <button type="button" id="diyApply"></button>
       </div>
       <div class="view" id="settings" hidden>
         <div class="setting">
@@ -438,36 +489,57 @@ const recordedCracks = {rate:22050, tap:"AAAHAPj/u/+2/zgA1gCCAIv/zf4D/+D/PgAuAFA
       shelf:'捏捏架', settings:'设置', close:'关闭', language:'语言', volume:'材质音效',
       background:'主页背景', pink:'淡粉色', yellow:'淡黄色', blue:'深蓝色',
       instruction:'轻点或长按捏捏，滑动旋转',
-      names:['脆皮土豆','薄荷巧巧','莓雪方','小海豹','小兔子','小猪','碱水包','菠萝包','红苹果','青苹果','梨','西瓜','杨桃','小鸡','小猫','小鼠'],
+      names:['脆皮土豆','薄荷巧巧','莓雪方','小海豹','小兔子','小猪','碱水包','菠萝包','红苹果','青苹果','梨','西瓜','杨桃','小鸡','小猫','小鼠','百香果','蜜桃','芒果','葡萄串','牛油果','小熊','小狐狸','小狗','小恐龙','小鸭子','柠檬挞','马卡龙','甜甜圈','彩虹贝果'],
       collection:'图鉴',backToShelf:'返回捏捏架',collected:'已收集',locked:'待解锁',ready:'已解锁',
-      peelStatus:'当前捏捏剥壳进度',reward:'图鉴解锁新捏捏：'
+      peelStatus:'当前捏捏剥壳进度',reward:'图鉴解锁新捏捏：',
+      diy:'DIY工坊',diyLocked:'完成5款捏捏的完整剥壳体验后开放',diyProgress:'DIY开放进度',diyToyName:'我的DIY捏捏',
+      shape:'造型',shell:'外皮材质',filling:'内馅',applyDiy:'开始体验DIY',
+      shells:['弹润硅胶','透亮果冻','柔雾绒面','醇香巧克力'],
+      fillings:['薄荷奶油','莓果软馅','香草云朵','柠檬果冻'],
+      shapes:['软糯圆团','抱枕方团','星芒软团'],
+      diyUnlocked:'DIY工坊已开放！'
     },
     'zh-Hant': {
       brand:'我的電子捏捏', subtitle:'MY SQUISHIES', force:'力度', reset:'恢復原貌',
       shelf:'捏捏架', settings:'設定', close:'關閉', language:'語言', volume:'材質音效',
       background:'主頁背景', pink:'淡粉色', yellow:'淡黃色', blue:'深藍色',
       instruction:'輕點或長按捏捏，滑動旋轉',
-      names:['脆皮土豆','薄荷巧巧','莓雪方','小海豹','小兔子','小豬','鹼水包','菠蘿包','紅蘋果','青蘋果','梨','西瓜','楊桃','小雞','小貓','小鼠'],
+      names:['脆皮土豆','薄荷巧巧','莓雪方','小海豹','小兔子','小豬','鹼水包','菠蘿包','紅蘋果','青蘋果','梨','西瓜','楊桃','小雞','小貓','小鼠','百香果','蜜桃','芒果','葡萄串','酪梨','小熊','小狐狸','小狗','小恐龍','小鴨子','檸檬塔','馬卡龍','甜甜圈','彩虹貝果'],
       collection:'圖鑑',backToShelf:'返回捏捏架',collected:'已收集',locked:'待解鎖',ready:'已解鎖',
-      peelStatus:'目前捏捏剝殼進度',reward:'圖鑑解鎖新捏捏：'
+      peelStatus:'目前捏捏剝殼進度',reward:'圖鑑解鎖新捏捏：',
+      diy:'DIY工坊',diyLocked:'完成5款捏捏的完整剝殼體驗後開放',diyProgress:'DIY開放進度',diyToyName:'我的DIY捏捏',
+      shape:'造型',shell:'外皮材質',filling:'內餡',applyDiy:'開始體驗DIY',
+      shells:['彈潤矽膠','透亮果凍','柔霧絨面','醇香巧克力'],
+      fillings:['薄荷奶油','莓果軟餡','香草雲朵','檸檬果凍'],
+      shapes:['軟糯圓團','抱枕方團','星芒軟團'],
+      diyUnlocked:'DIY工坊已開放！'
     },
     en: {
       brand:'My Squishies', subtitle:'PRESS & RELAX', force:'Force', reset:'Reset squishy',
       shelf:'My shelf', settings:'Settings', close:'Close', language:'Language', volume:'Squish sounds',
       background:'Background', pink:'Soft pink', yellow:'Pale yellow', blue:'Deep blue',
       instruction:'Tap or hold to squeeze. Swipe to rotate.',
-      names:['Crispy Potato','Mint Choco','Berry Snow','Little Seal','Bunny','Piggy','Pretzel Bun','Pineapple Bun','Red Apple','Green Apple','Pear','Watermelon','Starfruit','Chick','Kitten','Little Mouse'],
+      names:['Crispy Potato','Mint Choco','Berry Snow','Little Seal','Bunny','Piggy','Pretzel Bun','Pineapple Bun','Red Apple','Green Apple','Pear','Watermelon','Starfruit','Chick','Kitten','Little Mouse','Passion Fruit','Peach','Mango','Grape Cluster','Avocado','Teddy Bear','Little Fox','Puppy','Little Dino','Duckling','Lemon Tart','Macaron','Donut','Rainbow Bagel'],
       collection:'Collection',backToShelf:'Back to shelf',collected:'Collected',locked:'Locked',ready:'Unlocked',
-      peelStatus:'Current squishy peeled',reward:'New squishy unlocked:'
+      peelStatus:'Current squishy peeled',reward:'New squishy unlocked:',
+      diy:'DIY Studio',diyLocked:'Unlock after fully peeling 5 different squishies.',diyProgress:'DIY unlock progress',diyToyName:'My DIY Squishy',
+      shape:'Shape',shell:'Shell material',filling:'Filling',applyDiy:'Play with my DIY',
+      shells:['Bouncy silicone','Clear jelly','Velvet soft','Rich chocolate'],
+      fillings:['Mint cream','Berry filling','Vanilla cloud','Lemon jelly'],
+      shapes:['Soft mochi','Pillow puff','Starry puff'],
+      diyUnlocked:'DIY Studio unlocked!'
     }
   };
   const key = 'my-squishies:preferences-v1';
   let saved;
   try { saved = JSON.parse(localStorage.getItem(key)); } catch {}
   const prefs = {
-    index:Number.isInteger(saved?.index) && saved.index >= 0 && saved.index < 16 ? saved.index : 0,
-    unlocked:Number.isInteger(saved?.unlocked) ? Math.min(16,Math.max(8,saved.unlocked)) : 8,
-    awarded:Array.isArray(saved?.awarded) ? [...new Set(saved.awarded.filter(id => Number.isInteger(id) && id >= 0 && id < 16))] : [],
+    index:Number.isInteger(saved?.index) && saved.index >= 0 && saved.index < 30 ? saved.index : 0,
+    unlocked:Number.isInteger(saved?.unlocked) ? Math.min(30,Math.max(8,saved.unlocked)) : 8,
+    awarded:Array.isArray(saved?.awarded) ? [...new Set(saved.awarded.filter(id => Number.isInteger(id) && id >= 0 && id < 30))] : [],
+    diyShape:['mochi','pillow','star'].includes(saved?.diyShape) ? saved.diyShape : 'mochi',
+    diyShell:['silicone','jelly','velvet','chocolate'].includes(saved?.diyShell) ? saved.diyShell : 'silicone',
+    diyFilling:['mint','berry','vanilla','lemon'].includes(saved?.diyFilling) ? saved.diyFilling : 'mint',
     lang:Object.keys(copy).includes(saved?.lang) ? saved.lang : 'zh-Hans',
     theme:['yellow','pink','blue'].includes(saved?.theme) ? saved.theme : 'yellow',
     volume:Number.isFinite(saved?.volume) ? Math.min(1,Math.max(0,saved.volume)) : .75
@@ -479,6 +551,7 @@ const recordedCracks = {rate:22050, tap:"AAAHAPj/u/+2/zgA1gCCAIv/zf4D/+D/PgAuAFA
 
   const tray = $('overlay'), panel = $('panel'), meter = $('forceMeter');
   const languages = [...$('languages').children], themes = [...$('themes').children];
+  let showingDiy = false;
   const check = '<span class="mark"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>';
   function makeCard(container, i) {
     const card = document.createElement('button');
@@ -487,7 +560,9 @@ const recordedCracks = {rate:22050, tap:"AAAHAPj/u/+2/zgA1gCCAIv/zf4D/+D/PgAuAFA
     card.innerHTML = '<img alt="" draggable="false">' + check + '<span></span><small class="status"></small>';
     card.onclick = () => {
       if (i >= prefs.unlocked) return;
-      if (prefs.index !== i) {
+      const needsSelection = prefs.index !== i || showingDiy;
+      showingDiy = false;
+      if (needsSelection) {
         prefs.index = i;
         save();
         updateSelection();
@@ -498,8 +573,8 @@ const recordedCracks = {rate:22050, tap:"AAAHAPj/u/+2/zgA1gCCAIv/zf4D/+D/PgAuAFA
     container.appendChild(card);
     return card;
   }
-  const cards = copy.en.names.map((_,i) => makeCard($('shelf'),i));
-  const collectionCards = copy.en.names.map((_,i) => makeCard($('collection'),i));
+  const cards = copy.en.names.slice(0,30).map((_,i) => makeCard($('shelf'),i));
+  const collectionCards = copy.en.names.slice(0,30).map((_,i) => makeCard($('collection'),i));
   const pressed = (button, on) => button.setAttribute('aria-pressed', String(on));
   function label(button, text) {
     button.title = text;
@@ -507,7 +582,7 @@ const recordedCracks = {rate:22050, tap:"AAAHAPj/u/+2/zgA1gCCAIv/zf4D/+D/PgAuAFA
   }
   function updateSelection() {
     const names = copy[prefs.lang].names;
-    $('toyName').textContent = names[prefs.index];
+    $('toyName').textContent = showingDiy ? copy[prefs.lang].diyToyName : names[prefs.index];
     cards.forEach((card,i) => {
       card.querySelector('.status').previousElementSibling.textContent = names[i];
       card.querySelector('.status').textContent = i < prefs.unlocked ? copy[prefs.lang].ready : copy[prefs.lang].locked;
@@ -522,9 +597,42 @@ const recordedCracks = {rate:22050, tap:"AAAHAPj/u/+2/zgA1gCCAIv/zf4D/+D/PgAuAFA
       card.querySelector('.status').textContent = unlocked ? copy[prefs.lang].collected : copy[prefs.lang].locked;
       pressed(card,i===prefs.index);
     });
-    $('collectionSummary').textContent = `${copy[prefs.lang].collected} ${prefs.unlocked}/16 · ${Math.round(prefs.unlocked/16*100)}%`;
-    $('openCollection').textContent = `${copy[prefs.lang].collection} ${prefs.unlocked}/16`;
+    $('collectionSummary').textContent = `${copy[prefs.lang].collected} ${prefs.unlocked}/30 · ${Math.round(prefs.unlocked/30*100)}%`;
+    $('openCollection').textContent = `${copy[prefs.lang].collection} ${prefs.unlocked}/30`;
     $('backToShelf').textContent = copy[prefs.lang].backToShelf;
+    const experienceCount = Math.min(prefs.awarded.length,5);
+    $('openDiy').textContent = `DIY ${experienceCount}/5`;
+    $('openDiy').disabled = prefs.awarded.length < 5;
+    $('openDiy').title = prefs.awarded.length >= 5
+      ? copy[prefs.lang].diy
+      : `${copy[prefs.lang].diyLocked} · ${experienceCount}/5`;
+    $('diyUnlockHint').textContent = copy[prefs.lang].diyLocked;
+    $('diyUnlockHint').hidden = prefs.awarded.length >= 5;
+    $('diyProgress').textContent = prefs.awarded.length >= 5
+      ? copy[prefs.lang].diy
+      : `${copy[prefs.lang].diyProgress} · ${experienceCount}/5`;
+    $('diyShapeTitle').textContent = copy[prefs.lang].shape;
+    $('diyShellTitle').textContent = copy[prefs.lang].shell;
+    $('diyFillingTitle').textContent = copy[prefs.lang].filling;
+    $('diyBack').textContent = copy[prefs.lang].backToShelf;
+    updateDiyOptions();
+  }
+  const diyControls = [
+    {key:'shape',field:'diyShape',values:['mochi','pillow','star']},
+    {key:'shell',field:'diyShell',values:['silicone','jelly','velvet','chocolate']},
+    {key:'filling',field:'diyFilling',values:['mint','berry','vanilla','lemon']}
+  ];
+  function updateDiyOptions() {
+    const strings = copy[prefs.lang];
+    for (const {key,field,values} of diyControls) {
+      const container = $(`diy${key[0].toUpperCase()+key.slice(1)}Choices`);
+      if (!container) continue;
+      [...container.children].forEach((button,i) => {
+        button.textContent = strings[`${key}s`][i];
+        pressed(button,prefs[field]===values[i]);
+      });
+    }
+    $('diyApply').textContent = strings.applyDiy;
   }
   function updateLabels() {
     const lang = prefs.lang, strings = copy[lang];
@@ -584,7 +692,7 @@ const recordedCracks = {rate:22050, tap:"AAAHAPj/u/+2/zgA1gCCAIv/zf4D/+D/PgAuAFA
   };
 
   let view = 'shelf', browseView = 'shelf', opener, closeTimer, drag, toastTimer;
-  const viewId = {shelf:'shelfView',collection:'collectionView',settings:'settings'};
+  const viewId = {shelf:'shelfView',collection:'collectionView',diy:'diyView',settings:'settings'};
   function updatePanel() {
     const other = view === 'settings' ? browseView : 'settings';
     $('panelTitle').textContent = view === 'collection' ? copy[prefs.lang].collection : copy[prefs.lang][view];
@@ -593,12 +701,14 @@ const recordedCracks = {rate:22050, tap:"AAAHAPj/u/+2/zgA1gCCAIv/zf4D/+D/PgAuAFA
     Object.values(viewId).forEach(id => $(id).hidden = true);
     $(viewId[view]).hidden = false;
     $('openCollection').setAttribute('aria-pressed',String(view === 'collection'));
+    $('openDiy').setAttribute('aria-pressed',String(view === 'diy'));
     $('openShelf').setAttribute('aria-expanded',String(!tray.hidden && view === 'shelf'));
     $('openSettings').setAttribute('aria-expanded',String(!tray.hidden && view === 'settings'));
   }
   function show(next) {
+    if (next === 'diy' && prefs.awarded.length < 5) return;
     if (tray.hidden) {
-      opener = next === 'shelf' ? $('openShelf') : $('openSettings');
+      opener = next === 'settings' ? $('openSettings') : $('openShelf');
       $('stage').inert = true;
       window.engine?.pause(true);
     }
@@ -628,7 +738,29 @@ const recordedCracks = {rate:22050, tap:"AAAHAPj/u/+2/zgA1gCCAIv/zf4D/+D/PgAuAFA
   $('openShelf').onclick = () => show('shelf');
   $('openSettings').onclick = () => show('settings');
   $('openCollection').onclick = () => show('collection');
+  $('openDiy').onclick = () => show('diy');
   $('backToShelf').onclick = () => show('shelf');
+  $('diyBack').onclick = () => show('shelf');
+  for (const {key,field,values} of diyControls) {
+    const container = $(`diy${key[0].toUpperCase()+key.slice(1)}Choices`);
+    [...container.children].forEach((button,i) => {
+      button.onclick = () => {
+        prefs[field] = values[i];
+        save();
+        updateDiyOptions();
+        showingDiy = true;
+        $('toyName').textContent = copy[prefs.lang].diyToyName;
+        window.engine?.design();
+      };
+    });
+  }
+  $('diyApply').onclick = () => {
+    if (prefs.awarded.length < 5) return;
+    showingDiy = true;
+    $('toyName').textContent = copy[prefs.lang].diyToyName;
+    window.engine?.design();
+    dismiss();
+  };
   $('switch').onclick = () => show(view === 'settings' ? browseView : 'settings');
   $('close').onclick = dismiss;
   tray.onclick = event => { if (event.target === tray) dismiss(); };
@@ -666,6 +798,9 @@ const recordedCracks = {rate:22050, tap:"AAAHAPj/u/+2/zgA1gCCAIv/zf4D/+D/PgAuAFA
     get volume() { return prefs.volume; },
     get lang() { return prefs.lang; },
     get theme() { return prefs.theme; },
+    get diy() {
+      return {shape:prefs.diyShape,shell:prefs.diyShell,filling:prefs.diyFilling};
+    },
     force(fraction) {
       const next = Math.ceil(Math.min(1,Math.max(0,fraction || 0))*5);
       if (next === level) return;
@@ -679,18 +814,21 @@ const recordedCracks = {rate:22050, tap:"AAAHAPj/u/+2/zgA1gCCAIv/zf4D/+D/PgAuAFA
     },
     progress(id,fraction) {
       const percent = Math.floor(Math.min(1,Math.max(0,fraction))*100);
-      const text = `${copy[prefs.lang].peelStatus} · ${copy[prefs.lang].names[id]} ${percent}%`;
+      const name = id === 30 ? copy[prefs.lang].diyToyName : copy[prefs.lang].names[id];
+      const text = `${copy[prefs.lang].peelStatus} · ${name} ${percent}%`;
       $('collectionProgress').textContent = text;
     },
     unlock(id) {
-      if (prefs.unlocked >= 16) return false;
-      if (prefs.awarded.includes(id)) return false;
+      if (id < 0 || id >= 30 || prefs.awarded.includes(id)) return false;
       prefs.awarded.push(id);
-      const unlockedId = prefs.unlocked++;
+      const unlockedId = prefs.unlocked < 30 ? prefs.unlocked++ : null;
       save();
       updateSelection();
       const toast = $('rewardToast');
-      toast.textContent = copy[prefs.lang].reward + copy[prefs.lang].names[unlockedId];
+      toast.textContent = unlockedId === null
+        ? copy[prefs.lang].peelStatus
+        : copy[prefs.lang].reward + copy[prefs.lang].names[unlockedId];
+      if (prefs.awarded.length === 5) toast.textContent += ' · ' + copy[prefs.lang].diyUnlocked;
       toast.hidden = false;
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => { toast.hidden = true; },3200);
@@ -707,6 +845,7 @@ const recordedCracks = {rate:22050, tap:"AAAHAPj/u/+2/zgA1gCCAIv/zf4D/+D/PgAuAFA
 /* One unit is approximately the radius of a toy. Color and grain are attached
    to the wax surface; the split-cell generator interpolates them at each edge. */
 function makeToy(id){
+  if(id===30)return makeDIYToy(ui.diy);
   if(id>2)return makeFriend(id);
   const T=THREE, toy=new T.Group(), PI=Math.PI, pow=Math.pow;
   let state=50423;
@@ -839,6 +978,47 @@ function makeToy(id){
     colors.push(mid.r,mid.g,mid.b);
   }
   return finish(g,{roughness:.414,metalness:.018},colors);
+}
+function makeDIYToy(options){
+  const T=THREE,toy=new T.Group();
+  const shells={
+    silicone:{color:0xff9fbe,roughness:.22,metalness:.035,clearcoat:.65},
+    jelly:{color:0x79d9d4,roughness:.12,metalness:.015,clearcoat:1,transparent:true,opacity:.91},
+    velvet:{color:0xb8c9a8,roughness:.88,metalness:0,clearcoat:.04},
+    chocolate:{color:0x704638,roughness:.32,metalness:.025,clearcoat:.32}
+  };
+  const shell=shells[options.shell]||shells.silicone;
+  const geometry=new T.SphereGeometry(1,112,80);
+  const position=geometry.attributes.position,colors=[],base=new T.Color(shell.color);
+  for(let i=0;i<position.count;i++){
+    const p=new T.Vector3().fromBufferAttribute(position,i);
+    if(options.shape==='pillow'){
+      const e=3.3,norm=(Math.abs(p.x)**e+Math.abs(p.y)**e+Math.abs(p.z)**e)**(-1/e);
+      p.multiplyScalar(norm);
+      p.y*=1-.055*p.y;
+    }else if(options.shape==='star'){
+      const radius=Math.hypot(p.x,p.y),angle=Math.atan2(p.y,p.x);
+      const point=1+.18*Math.cos(5*angle)*radius;
+      p.x*=point;p.y*=point;
+    }else{
+      p.x*=1-.035*p.y;
+      p.z*=1-.035*p.y;
+    }
+    position.setXYZ(i,p.x,p.y,p.z);
+    const tint=.83+.24*(p.y*.5+.5)+.035*Math.sin(p.x*19+p.z*13)*Math.sin(p.y*15);
+    colors.push(base.r*tint,base.g*tint,base.b*tint);
+  }
+  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geometry.computeVertexNormals();
+  const material=new T.MeshPhysicalMaterial({
+    color:0xffffff,vertexColors:true,roughness:shell.roughness,metalness:shell.metalness,
+    clearcoat:shell.clearcoat,clearcoatRoughness:Math.max(.08,shell.roughness*.55),
+    transparent:!!shell.transparent,opacity:shell.opacity||1
+  });
+  const body=new T.Mesh(geometry,material);
+  body.name='custom-shell';
+  toy.add(body);
+  return toy;
 }
 
 </script>
@@ -1143,10 +1323,182 @@ function makeFriend(id) {
     stroke('tail',[[.5,-.51,-.4],[.82,-.42,-.49],[.99,-.2,-.48],[.94,.04,-.42]],.043,0xa9a8b4);
     return rot(.035,-.11,-.04);
   }
+  function bonusFruit(kind) {
+    if(kind===0) {
+      puff('passion-fruit',[0,0,0],[.88,.96,.78],0x773b91,.31,rot(),(p,c)=>{
+        p.x*=1-.09*p.y;
+        const dots=Math.sin(p.x*47+Math.sin(p.z*31))*Math.sin(p.y*53+p.z*17);
+        c.lerp(tint(0x4e285f),.18*max(0,dots));
+      },96,68);
+      puff('calyx',[0,.83,0],[.27,.13,.24],0x69417a,.44);
+      stroke('stem',[[0,.87,0],[.01,1.04,0],[.07,1.13,0]],.04,0x75513c);
+      return rot(-.06,.08,.04);
+    }
+    if(kind===1) {
+      puff('peach',[0,0,0],[.94,.98,.79],0xffb7ac,.32,rot(),(p,c)=>{
+        const cleft=spot(p.x,p.y-.94,.09,.28);
+        p.x*=1+.045*cos(atan2(p.z,p.x));
+        c.lerp(tint(0xf17f8c),.42*ease(.08,.72,spot(p.x-.26,p.y-.18,.58,.68)));
+        c.lerp(tint(0xffe6a9),.29*ease(-.95,-.25,-p.y));
+        p.z-=.055*cleft;
+      },112,78);
+      puff('leaf',[.25,.87,-.02],[.29,.1,.15],0x56a65f,.4,rot(.12,.1,-.38));
+      stroke('stem',[[0,.84,0],[.02,1.01,0],[.09,1.08,0]],.035,0x77513b);
+      return rot(.03,-.12,.06);
+    }
+    if(kind===2) {
+      puff('mango',[0,0,0],[.79,1.12,.72],0xffbd3f,.3,rot(0,0,-.22),(p,c)=>{
+        p.x*=1-.17*p.y;
+        p.z*=1-.08*p.y;
+        c.lerp(tint(0xf16d4b),.48*ease(.16,.92,spot(p.x-.49,p.y-.31,.7,.74)));
+        c.lerp(tint(0x82a84d),.12*ease(.88,.99,p.y));
+      },96,72);
+      puff('leaf',[.12,.96,-.02],[.25,.09,.13],0x55a056,.38,rot(.08,.08,-.42));
+      stroke('stem',[[0,.95,0],[.01,1.12,0],[.08,1.18,0]],.04,0x77513b);
+      return rot(-.1,.18,-.08);
+    }
+    if(kind===3) {
+      const berries=[
+        [-.32,.42,0], [0,.48,.12], [.32,.4,0],
+        [-.48,.06,.02], [-.16,.08,.18], [.18,.04,.16], [.46,.02,.02],
+        [-.31,-.3,.04], [0,-.32,.16], [.31,-.29,.02], [0,-.62,.02]
+      ];
+      berries.forEach(([x,y,z],i)=>{
+        const r=.34-(y<-.5?.035:0);
+        puff('grape',[x,y,z],[r,r,r*.91],[0x7950ae,0x9165c5,0x71459f][i%3],.24);
+      });
+      puff('leaf',[-.12,.8,0],[.37,.13,.22],0x55a45b,.4,rot(.1,.12,-.28));
+      stroke('stem',[[0,.67,0],[.02,.92,0],[.07,1.08,0]],.045,0x76513b);
+      return rot(-.02,.08,.04);
+    }
+    puff('avocado',[0,0,0],[.86,1.12,.71],0x527a43,.39,rot(),(p,c)=>{
+      p.x*=1-.19*p.y;
+      p.z*=1-.13*p.y;
+      c.lerp(tint(0x294e3b),.22*ease(.25,.95,-p.y));
+    },96,72);
+    puff('flesh',[0,-.08,.54],[.68,.84,.27],0xd0d878,.43);
+    puff('pit',[0,-.2,.78],[.31,.37,.11],0x805536,.47);
+    puff('pit-gloss',[-.09,-.08,.87],[.07,.1,.025],0xb98756,.38);
+    return rot(.035,-.11,-.03);
+  }
+  function bonusAnimal(kind) {
+    if(kind===0) {
+      const face=head(1.02,1,.91,0x9c704f,0x644634,0xe89c9e,
+        [.34,.17,.061],[.47,-.005,.12],(x,y,z)=>z>0?.25*spot(x,y+.28,.62,.35):0);
+      for(const s of [-1,1]){
+        puff('ear',[s*.77,.79,.05],[.3,.31,.2],0x80593e,.47);
+        puff('inner-ear',[s*.77,.8,.2],[.16,.17,.06],0xd49b88,.48);
+      }
+      puff('muzzle',[0,-.19,.82],[.36,.27,.15],0xe8c9a8,.49);
+      puff('nose',[0,-.03,.96],[.09,.07,.05],0x3c2a27,.25);
+      stroke('mouth',[[0,-.08,.98],[0,-.2,.99],[-.11,-.25,.95]],.018,0x543b36);
+      return rot(.015,-.09,-.03);
+    }
+    if(kind===1||kind===2) {
+      const fox=kind===1,base=fox?0xe87b39:0xd9ad76,shadow=fox?0xa64a2c:0xa27b56;
+      const face=head(.96,.91,.85,base,shadow,0xf3a4a3,
+        [.31,.17,.059],[.45,-.02,.12],(x,y,z)=>z>0?(fox?.38:.22)*spot(x,y+.35,.61,.4):0);
+      for(const s of [-1,1]){
+        const ear=new T.Mesh(new T.ConeGeometry(fox?.24:.21,fox?.7:.45,32),new T.MeshStandardMaterial({color:base,roughness:.43}));
+        ear.position.set(s*.59,.88,.13);ear.rotation.z=-s*.18;toy.add(ear);
+        if(!fox)puff('floppy-ear',[s*.79,.42,.14],[.28,.49,.2],base,.43,rot(0,0,-s*.55));
+      }
+      puff('muzzle',[0,-.12,.79],[.42,.27,.17],fox?0xffead0:0xf2e5d2,.47);
+      puff('nose',[0,.02,.94],[.087,.067,.05],fox?0x352a29:0x44332f,.24);
+      if(!fox)puff('chest',[0,-.62,.34],[.39,.46,.18],0xf5e7d6,.52);
+      stroke('tail',fox?[[.58,-.54,-.48],[.89,-.42,-.55],[.98,-.13,-.53],[.77,.13,-.49]]:[[.5,-.62,-.48],[.77,-.7,-.55],[.9,-.47,-.55],[.82,-.27,-.53]],fox?.14:.1,fox?0xd75836:base);
+      return fox?rot(.02,-.1,-.05):rot(.02,-.08,-.02);
+    }
+    if(kind===3) {
+      puff('dino-body',[0,-.25,-.12],[.83,.77,.68],0x72bd75,.43);
+      puff('dino-neck',[0,.27,.14],[.53,.61,.53],0x7dc981,.42,rot(-.12));
+      puff('dino-head',[0,.57,.21],[.7,.58,.62],0x81ce83,.4);
+      puff('belly',[0,-.42,.48],[.53,.51,.22],0xb7d995,.53);
+      for(const s of [-1,1]){
+        puff('eye',[s*.31,.63,.74],[.085,.102,.055],0x302b35,.2);
+        puff('nostril',[s*.15,.36,.78],[.035,.035,.025],0x507b52,.48);
+        puff('foot',[s*.43,-.83,.11],[.31,.17,.34],0x6ab46e,.43);
+      }
+      const spikeMat=new T.MeshStandardMaterial({color:0x4d9d65,roughness:.47});
+      for(let i=0;i<5;i++){
+        const spike=new T.Mesh(new T.ConeGeometry(.15,.31,18),spikeMat);
+        spike.position.set(0,.15-i*.22,-.48);spike.rotation.z=-.42;toy.add(spike);
+      }
+      stroke('tail',[[.53,-.42,-.35],[.85,-.54,-.4],[1.04,-.43,-.34],[1.16,-.3,-.25]],.17,0x72bd75);
+      return rot(.02,-.13,-.025);
+    }
+    puff('duck-body',[0,-.12,0],[.85,.92,.75],0xffd84f,.38,rot(),(p,c)=>{
+      c.lerp(tint(0xf2a936),.24*ease(-.38,-1,p.y));
+    },88,64);
+    for(const s of [-1,1]){
+      puff('duck-wing',[s*.66,-.16,.12],[.29,.4,.18],0xffc735,.4,rot(-.1,s*.15,s*.35));
+      puff('duck-eye',[s*.22,.24,.68],[.06,.078,.04],0x352d35,.2);
+      puff('duck-foot',[s*.27,-.91,.16],[.2,.075,.16],0xef873a,.38);
+    }
+    puff('duck-beak',[0,.02,.79],[.24,.15,.17],0xef873a,.36);
+    return rot(.02,-.1,-.02);
+  }
+  function dessert(kind) {
+    if(kind===0) {
+      puff('tart-crust',[0,0,0],[1,.85,.82],0xe8a751,.48,rot(),(p,c)=>{
+        const ridges=Math.cos(18*Math.atan2(p.y,p.x));
+        p.x*=1+.045*ridges;p.y*=1+.045*ridges;
+        c.lerp(tint(0xb96c30),.22*ease(.6,.9,-p.z));
+      },112,76);
+      puff('lemon-curd',[0,.07,.62],[.68,.58,.27],0xf5d85b,.29);
+      const ring=new T.Mesh(new T.TorusGeometry(.68,.085,14,100),new T.MeshStandardMaterial({color:0xffe48b,roughness:.3}));
+      ring.position.set(0,.07,.75);toy.add(ring);
+      for(let i=0;i<5;i++){
+        const a=i*Math.PI*2/5;
+        puff('meringue',[.25*cos(a),.25*sin(a)+.08,.87],[.1,.14,.08],0xfff0ce,.35);
+      }
+      return rot(.12,-.08,0);
+    }
+    if(kind===1) {
+      puff('macaron-shell-top',[0,.24,0],[.93,.55,.79],0xf4a4b9,.3,rot(),(p,c)=>{
+        const fleck=Math.sin(p.x*37)*Math.sin(p.z*32);
+        c.lerp(tint(0xffd8de),.12*max(0,fleck));
+      },96,64);
+      puff('macaron-cream',[0,0,.03],[.81,.17,.7],0xfff0d7,.6);
+      puff('macaron-shell-bottom',[0,-.24,0],[.93,.55,.79],0xc879ab,.36,rot(),(p,c)=>{
+        c.lerp(tint(0xffd5e5),.17*ease(-.3,-1,p.y));
+      },96,64);
+      return rot(-.04,.12,.02);
+    }
+    const bagel=kind===3,base=bagel?0xd9a25b:0xe98eaf;
+    const ring=new T.Mesh(new T.TorusGeometry(bagel?.67:.63,bagel?.3:.34,48,112),
+      new T.MeshPhysicalMaterial({color:base,roughness:bagel?.42:.26,clearcoat:bagel?.14:.55}));
+    ring.name=bagel?'rainbow-bagel':'donut';
+    toy.add(ring);
+    if(!bagel){
+      const icing=new T.Mesh(new T.TorusGeometry(.64,.305,32,104),
+        new T.MeshStandardMaterial({color:0xff8db8,roughness:.22,metalness:.015}));
+      icing.name='strawberry-icing';icing.position.z=.035;toy.add(icing);
+      for(let i=0;i<12;i++){
+        const a=i*Math.PI/6,r=.72;
+        puff('sprinkle',[r*cos(a),r*sin(a),.31],[.045,.12,.03],[0xffec8d,0x8be4c4,0xffffff][i%3],.31,rot(0,0,a));
+      }
+    }else{
+      const colors=[0xf17b8a,0xffcf61,0x82c889,0x73c8dd,0x9a80cb];
+      for(let i=0;i<5;i++){
+        const stripe=new T.Mesh(new T.TorusGeometry(.67-i*.035,.05,12,100),
+          new T.MeshStandardMaterial({color:colors[i],roughness:.34}));
+        stripe.position.z=.15+i*.035;toy.add(stripe);
+      }
+      for(let i=0;i<14;i++){
+        const a=i*Math.PI*2/14,r=.69;
+        puff('sesame',[r*cos(a),r*sin(a),.27],[.035,.085,.025],0xfff1ca,.5,rot(0,0,a));
+      }
+    }
+    return rot(.08,-.13,.04);
+  }
   const tilt=id===3?seal():id===4?rabbit():id===5?pig():
     id===6?bun(false):id===7?bun(true):
-    id>=8&&id<=12?fruit(id-8):id===13?chick():id===14?cat():mouse();
-  const pose=new T.Matrix4().makeRotationFromEuler(tilt);
+    id>=8&&id<=12?fruit(id-8):id===13?chick():id===14?cat():id===15?mouse():null;
+  const poseTilt=id>=16&&id<=20?bonusFruit(id-16):
+    id>=21&&id<=25?bonusAnimal(id-21):
+    id>=26&&id<=29?dessert(id-26):tilt||rot();
+  const pose=new T.Matrix4().makeRotationFromEuler(poseTilt);
   toy.children.forEach(mesh=>mesh.geometry.applyMatrix4(pose));
   const bounds=new T.Box3().setFromObject(toy,true);
   const mid=bounds.getCenter(new T.Vector3()), span=bounds.getSize(new T.Vector3());
@@ -1438,17 +1790,31 @@ function materialSounds(){
 // and normals. Top, rim and core each use a single draw per body part.
 function fractureBody(source,id){
   const T=THREE,V=T.Vector3,group=new T.Group(),batches=[],pieces=[],owned=[],materials=[];
-  const fill=[0xf9bf57,0x62e5c5,0xfff5ef,0x8ed2ed,0xffadc5,0xffedc2,0xffe0a1,0xffe9a8,
-    0xffd0c0,0xc9dda5,0xffe7a5,0xf4a4a6,0xffe48b,0xffd655,0xf6e9d4,0xe7d2c8][id];
-  const edge=[0xe0ab62,0x512921,0xb94f6d,0x9cb2c9,0xe2bfa1,0xc76b85,0xb16028,0xe6973c,
-    0xb94c42,0x7d9d4c,0x9e8d55,0x398858,0xc59438,0xc28b2e,0xb2aeb5,0x8e8996][id];
+  const design=id===30?ui.diy:null;
+  const fillings=[
+    0xf9bf57,0x62e5c5,0xfff5ef,0x8ed2ed,0xffadc5,0xffedc2,0xffe0a1,0xffe9a8,
+    0xffd0c0,0xc9dda5,0xffe7a5,0xf4a4a6,0xffe48b,0xffd655,0xf6e9d4,0xe7d2c8,
+    0xf0d8ff,0xffe4d7,0xffe18c,0xc9a8f3,0xe9e79a,0xf0d6b8,0xffe0ce,0xffd7b4,
+    0xc3ebbe,0xffedb5,0xffee8e,0xfff0df,0xffa6c4,0xffe3a1
+  ];
+  const edges=[
+    0xe0ab62,0x512921,0xb94f6d,0x9cb2c9,0xe2bfa1,0xc76b85,0xb16028,0xe6973c,
+    0xb94c42,0x7d9d4c,0x9e8d55,0x398858,0xc59438,0xc28b2e,0xb2aeb5,0x8e8996,
+    0x6a337d,0xe98b94,0xdaa138,0x68479a,0x37654a,0x875b40,0xb95f36,0xb17b4d,
+    0x57955b,0xe9aa45,0xc7883e,0xd78aa7,0xce7f56,0xc7904f
+  ];
+  const diyFill={mint:0x68dfbd,berry:0xe75d91,vanilla:0xffe9bd,lemon:0xf4d54d};
+  const diyShell={silicone:0xe78aa9,jelly:0x50c5c6,velvet:0x91a67f,chocolate:0x5d392f};
+  const diyRoughness={silicone:.28,jelly:.18,velvet:.82,chocolate:.36};
+  const fill=id===30?diyFill[design.filling]||diyFill.mint:fillings[id];
+  const edge=id===30?diyShell[design.shell]||diyShell.silicone:edges[id];
   let seed=47636+id;
   function rand(){seed=Math.imul(seed,1664525)+1013904223|0;return (seed>>>0)/4294967296}
   function material(params){
     const m=new T.MeshStandardMaterial(params);materials.push(m);return m;
   }
-  const wax=material({color:edge,roughness:.65,side:T.DoubleSide});
-  const paste=material({color:fill,roughness:id===0?.32:.42,metalness:id===0?.23:.015});
+  const wax=material({color:edge,roughness:id===30?diyRoughness[design.shell]||.28:.65,side:T.DoubleSide});
+  const paste=material({color:fill,roughness:id===0?.32:id===30?.34:.42,metalness:id===0?.23:.015});
   // Micrograin on the exposed filling.
   const n=new Uint8Array(128*128*4);
   for(let i=0;i<n.length;i+=4){n[i]=n[i+1]=n[i+2]=184+rand()*71;n[i+3]=255}
@@ -1757,7 +2123,7 @@ const small=new T.OrthographicCamera(-1.47,1.47,1.47,-1.47,.1,40);small.position
 const cut=document.createElement('canvas');cut.width=cut.height=208;
 const cutctx=cut.getContext('2d');
 let active,px,w,h,cy,floor,paused=false,request,last=0,velocity=new V(),enter=0,prepare;
-const toys=new Map(),pointers=new Map(),pending=Array.from({length:16},(_,i)=>i);
+const toys=new Map(),pointers=new Map(),pending=Array.from({length:30},(_,i)=>i);
 function initial(id){
   return new Q().setFromEuler(new T.Euler(...(id===1?[-.445,.19,-.059]:id===2?[-.095,.157,-.01]:[0,0,0]),'YXZ'));
 }
@@ -1795,7 +2161,8 @@ function resize(){
     c.obj.position.x=clamp(c.obj.position.x,camera.left+.18,camera.right-.18);
   }
   shadow.style.width=dia*1.04+'px';shadow.style.height=dia*.265+'px';
-  shadow.style.top=cy+dia*[.519,.427,.555,.52,.541,.478,.488,.479,.52,.52,.52,.52,.52,.52,.52,.52][active.id]+'px';
+  const shadowOffsets=[.519,.427,.555,.52,.541,.478,.488,.479,.52,.52,.52,.52,.52,.52,.52,.52];
+  shadow.style.top=cy+dia*(shadowOffsets[active.id]??.52)+'px';
   wake();
 }
 function wake(){if(!request)request=requestAnimationFrame(frame)}
@@ -1806,7 +2173,7 @@ function stopPointers(){
 function choose(id){
   if(active){
     stopPointers();scene.remove(active.pivot,active.pile);
-    if(active.sim&&active.model.parent){active.sim.dispose();active.sim=null}
+    if(active.sim){active.sim.dispose();active.sim=null}
     // GPU buffers for inactive toys can be re-uploaded from their saved meshes.
     active.pivot.traverse(o=>o.geometry?.dispose());
     active.pile.traverse(o=>o.geometry?.dispose());
@@ -1829,6 +2196,14 @@ function clear(){
 }
 window.engine={reset:clear,select:choose,volume:sound.volume,pause(v){
   paused=v;if(v)stopPointers();else resize();wake();
+},design(){
+  const previous=toys.get(30);
+  toys.delete(30);
+  choose(30);
+  if(previous)previous.model.traverse(o=>{
+    o.material?.map?.dispose();
+    o.material?.dispose();
+  });
 }};
 function drop(part){
   const t=active,obj=new T.Group(),carrier=new T.Group();
@@ -1960,7 +2335,7 @@ function frame(){
       });
       t.motion=state.changing;t.meter=state.level;
       t.peel=state.progress;ui.progress(t.id,t.peel);
-      if(state.progress>=1&&!t.rewarded){t.rewarded=true;ui.unlock(t.id)}
+      if(t.id<30&&state.progress>=1&&!t.rewarded){t.rewarded=true;ui.unlock(t.id)}
       more=more||t.motion;
     }
     if(flakes(dt))more=true;
